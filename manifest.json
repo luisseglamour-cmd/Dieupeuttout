@@ -1,0 +1,15 @@
+{
+  "name": "Alino — Ma Vie Forte",
+  "short_name": "Alino",
+  "description": "Habitudes, objectifs, journal, textes : tout ton développement personnel en une application.",
+  "start_url": "./accueil.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#0f1220",
+  "theme_color": "#0f1220",
+  "icons": [
+    { "src": "icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" },
+    { "src": "icon-maskable.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "maskable" }
+  ]
+}
