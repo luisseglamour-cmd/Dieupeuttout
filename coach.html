@@ -1,0 +1,469 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="theme-color" content="#0f1220">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<title>Alino Coach — Tes textes deviennent discipline et progression</title>
+<style>
+  :root{
+    --bg:#0f1220; --card:#1a1f33; --card2:#222841; --text:#e8eaf6; --muted:#9aa3c0;
+    --accent:#6c8cff; --green:#3ddc84; --gold:#ffca28; --red:#ff6b6b; --border:#2e3555;
+  }
+  *{box-sizing:border-box; margin:0; padding:0; font-family:'Segoe UI',system-ui,sans-serif;}
+  body{background:var(--bg); color:var(--text); min-height:100vh; padding-bottom:90px;}
+  header{display:flex; align-items:center; gap:8px; padding:12px 14px; background:var(--card); border-bottom:1px solid var(--border); position:sticky; top:0; z-index:10;}
+  header h1{font-size:1.05rem;}
+  header .spacer{flex:1;}
+  button{cursor:pointer; border:none; border-radius:8px; font-size:.85rem; padding:8px 12px;}
+  button.primary{background:var(--accent); color:#fff;}
+  button.ghost{background:var(--card2); color:var(--muted); border:1px solid var(--border);}
+  button.danger{background:none; color:var(--red);}
+  button.big{padding:12px 20px; font-size:.95rem; border-radius:10px;}
+  main{max-width:860px; margin:0 auto; padding:14px 14px;}
+  .card{background:var(--card); border-radius:14px; padding:16px; margin-bottom:14px; border:1px solid var(--border);}
+  .card h2{font-size:1rem; margin-bottom:10px;}
+  textarea{background:var(--card2); border:1px solid var(--border); color:var(--text); border-radius:10px;
+    padding:13px; font-size:1rem; line-height:1.6; width:100%; min-height:220px; resize:vertical; outline:none;}
+  input[type=text],select{background:var(--card2); border:1px solid var(--border); color:var(--text);
+    border-radius:8px; padding:10px; font-size:.95rem; width:100%; outline:none;}
+  .muted{color:var(--muted); font-size:.84rem;}
+  .row{display:flex; gap:8px; flex-wrap:wrap; align-items:center;}
+  .chips{display:flex; gap:6px; flex-wrap:wrap;}
+  .chip{background:var(--card2); border:1px solid var(--border); color:var(--muted); border-radius:20px; padding:6px 14px; cursor:pointer; font-size:.83rem;}
+  .chip.on{background:var(--accent); color:#fff; border-color:var(--accent);}
+  .badge{background:var(--card2); border:1px solid var(--border); color:var(--muted); font-size:.72rem; border-radius:20px; padding:3px 10px;}
+  .bar{background:var(--card2); border-radius:8px; height:12px; overflow:hidden;}
+  .bar .fill{height:100%; background:linear-gradient(90deg,var(--accent),var(--green)); transition:width .4s;}
+  .cal{display:grid; grid-template-columns:repeat(10,1fr); gap:5px; margin-top:10px;}
+  .cd{aspect-ratio:1; background:var(--card2); border-radius:7px; display:flex; align-items:center; justify-content:center; font-size:.68rem; color:var(--muted); border:2px solid transparent;}
+  .cd.done{background:rgba(61,220,132,.18); border-color:var(--green); color:var(--green);}
+  .cd.miss{background:rgba(255,107,107,.12); border-color:var(--red); color:var(--red);}
+  .cd.today{border-color:var(--gold);}
+  .ai-box{background:linear-gradient(135deg,rgba(108,140,255,.12),rgba(61,220,132,.08)); border:1px solid rgba(108,140,255,.35); border-radius:12px; padding:14px; margin-bottom:14px;}
+  .ai-box h3{font-size:.78rem; text-transform:uppercase; letter-spacing:.08em; color:var(--accent); margin-bottom:8px;}
+  .ai-box li{margin-left:18px; margin-bottom:6px; line-height:1.55; font-size:.93rem;}
+  .stat{flex:1; min-width:100px; background:var(--card2); border-radius:12px; padding:12px; text-align:center;}
+  .stat .n{font-size:1.5rem; font-weight:800; color:var(--accent);}
+  .content{font-size:var(--fs,19px); line-height:1.85;}
+  .content h2{font-family:Georgia,serif; font-size:1.32rem; margin:1.5em 0 .6em; padding-bottom:6px; border-bottom:2px solid var(--accent);}
+  .content p{margin-bottom:1.05em; text-align:justify; hyphens:auto;}
+  .content ul,.content ol{margin:0 0 1.1em 26px;}
+  .content li{margin-bottom:.4em;}
+  .content blockquote{border-left:3px solid var(--gold); background:var(--card2); padding:10px 16px; margin:0 0 1.1em; border-radius:0 10px 10px 0; font-style:italic;}
+  #screen-read .card{border:none; background:transparent; padding:8px 6px;}
+  .lib-item{display:flex; justify-content:space-between; align-items:center; gap:10px; padding:12px 12px; border-bottom:1px solid var(--border); cursor:pointer;}
+  .lib-item:hover{background:var(--card2);}
+  .lib-item .t{font-weight:600; font-size:.93rem;}
+  .lib-item .meta{font-size:.72rem; color:var(--muted); margin-top:3px;}
+  .imp1{filter:none;} .imp2{color:var(--gold);} .imp3{color:var(--red);}
+  .tabbar{position:fixed; bottom:0; left:0; right:0; background:var(--card); border-top:1px solid var(--border); display:flex; justify-content:space-around; padding:8px 4px; z-index:10;}
+  .tabbar button{background:none; color:var(--muted); font-size:.72rem; border-radius:10px; padding:6px 10px;}
+  .tabbar button.active{color:var(--accent); background:rgba(108,140,255,.12);}
+  @media print{ header,.tabbar,.row,button,.ai-box{display:none !important;} body{background:#fff;color:#000;} }
+</style>
+</head>
+<body>
+<header>
+  <h1>🧠 Alino Coach</h1>
+  <div class="spacer"></div>
+  <button class="primary" onclick="show('add')">＋ Texte</button>
+</header>
+
+<main>
+  <!-- ===== AJOUTER ===== -->
+  <section id="screen-add">
+    <div class="card">
+      <h2>📥 Ajouter un texte important</h2>
+      <input type="text" id="in-title" placeholder="Titre (facultatif — trouvé automatiquement)" style="margin-bottom:10px">
+      <textarea id="in-body" placeholder="Colle ici le texte, la leçon, le message, le discours… tout ce qui compte pour toi."></textarea>
+      <p class="muted" style="margin:10px 0 6px">Importance :</p>
+      <div class="chips" id="imp-chips">
+        <span class="chip on" data-v="1">📌 Normal</span>
+        <span class="chip" data-v="2">⭐⭐ Important</span>
+        <span class="chip" data-v="3">🔴 Vital — à ne jamais perdre</span>
+      </div>
+      <p class="muted" style="margin:10px 0 6px">Discipline à appliquer après la lecture :</p>
+      <div class="chips" id="day-chips">
+        <span class="chip" data-v="7">7 jours</span>
+        <span class="chip on" data-v="21">21 jours</span>
+        <span class="chip" data-v="30">30 jours</span>
+        <span class="chip" data-v="66">66 jours</span>
+      </div>
+      <div class="row" style="margin-top:14px">
+        <button class="primary big" onclick="addDoc()">✨ Analyser &amp; enregistrer</button>
+        <span class="muted" id="in-count"></span>
+      </div>
+    </div>
+    <div class="card">
+      <h2>📥 Importer</h2>
+      <div class="row">
+        <button class="ghost" onclick="document.getElementById('import-file').click()">⬆️ Importer une sauvegarde JSON</button>
+        <input type="file" id="import-file" accept=".json" style="display:none" onchange="importAll(event)">
+      </div>
+    </div>
+  </section>
+
+  <!-- ===== COACH DU JOUR ===== -->
+  <section id="screen-coach" style="display:none">
+    <div id="coach-list"></div>
+  </section>
+
+  <!-- ===== BIBLIOTHÈQUE ===== -->
+  <section id="screen-lib" style="display:none">
+    <div class="card">
+      <div class="row" style="margin-bottom:10px">
+        <input type="text" id="lib-search" placeholder="🔎 Chercher dans tous tes textes…" oninput="renderLib()">
+      </div>
+      <div id="lib-list"></div>
+      <div class="row" style="margin-top:12px">
+        <button class="ghost" onclick="exportAll()">⬇️ Exporter tout</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===== LECTURE (ultra épurée) ===== -->
+  <section id="screen-read" style="display:none">
+    <div class="card">
+      <div class="row" style="margin-bottom:12px">
+        <button class="ghost" onclick="show('lib')">← Retour</button>
+        <span class="spacer" style="flex:1"></span>
+        <button class="ghost" onclick="fontSize(-1)">A−</button>
+        <button class="ghost" onclick="fontSize(1)">A+</button>
+        <button class="primary" onclick="showCoach()">💪 Discipline</button>
+      </div>
+      <h1 id="rd-title" style="font-family:Georgia,serif; font-size:1.6rem; line-height:1.25; margin-bottom:12px"></h1>
+      <div class="row" id="rd-badges" style="margin-bottom:16px"></div>
+      <div class="content" id="rd-content"></div>
+    </div>
+  </section>
+
+  <!-- ===== DISCIPLINE (par texte) ===== -->
+  <section id="screen-plan" style="display:none">
+    <div class="card">
+      <div class="row" style="margin-bottom:12px">
+        <button class="ghost" onclick="openDoc(planDocId)">← Lecture</button>
+        <span class="spacer" style="flex:1"></span>
+        <button class="ghost" onclick="editDays()">⚙️ Changer la durée</button>
+      </div>
+      <h1 id="pl-title" style="font-size:1.3rem; margin-bottom:14px"></h1>
+      <div class="row" style="margin-bottom:14px" id="pl-stats"></div>
+      <div class="bar"><div class="fill" id="pl-fill"></div></div>
+      <p class="muted" id="pl-pct" style="margin-top:6px"></p>
+      <div class="cal" id="pl-cal"></div>
+    </div>
+    <div class="card ai-box">
+      <h3>🎯 Ta discipline du jour</h3>
+      <div id="pl-today"></div>
+    </div>
+    <div class="card">
+      <h2>📜 Les règles tirées du texte</h2>
+      <ul id="pl-rules" class="muted" style="margin-left:18px; line-height:1.7"></ul>
+    </div>
+    <div class="card">
+      <h2>❌ Erreurs à ne plus refaire</h2>
+      <div class="row" style="margin-bottom:10px">
+        <input type="text" id="err-in" placeholder="Ex : j'ai remis à demain, j'ai sauté la lecture…">
+        <button class="primary" onclick="addError()">Noter</button>
+      </div>
+      <div id="pl-errors"></div>
+    </div>
+    <div class="card">
+      <h2>📖 Leçon du jour (relecture éclair)</h2>
+      <ul id="pl-summary" style="margin-left:18px; line-height:1.7"></ul>
+    </div>
+  </section>
+</main>
+
+<div class="tabbar">
+  <button onclick="show('add')" id="tb-add">📥 Ajouter</button>
+  <button onclick="show('coach')" id="tb-coach">💪 Coach</button>
+  <button onclick="show('lib')" id="tb-lib">🗂️ Textes</button>
+</div>
+
+<script>
+const KEY='alino-coach-v1';
+const STOP=new Set(('le la les un une des du de d au aux et ou mais donc or ni car que qui quoi dont où à a dans par pour sur sous avec sans chez vers en y il elle ils elles je tu nous vous on me te se lui leur mon ma mes ton ta tes son sa ses notre nos votre vos leurs ce cet cette ces cela ceci celui celle ceux est sont était étaient être avoir ai as ont avons avez avais fait faire plus moins très tout tous toute toutes autre autres même aussi comme si ne pas non oui alors quand puis ensuite enfin déjà encore toujours jamais entre selon pendant après avant depuis'.split(' ')));
+let state=load(), currentId=null, planDocId=null, imp=1, days=21, fs=19;
+
+function load(){ try{ return JSON.parse(localStorage.getItem(KEY))||{docs:[]}; }catch(e){ return {docs:[]}; } }
+function saveS(){ localStorage.setItem(KEY,JSON.stringify(state)); }
+function uid(){ return Date.now()+Math.floor(Math.random()*1000); }
+function esc(s){ return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+function dayKey(d=new Date()){ return d.toISOString().slice(0,10); }
+function diffDays(a,b){ return Math.round((new Date(b)-new Date(a))/86400000); }
+
+/* ============ MOTEUR ============ */
+function looksHeading(l){
+  const w=l.split(/\s+/).length;
+  if(!l||l.length>70||w>10)return false;
+  if(/^#{1,3}\s+/.test(l))return true;
+  if(/[:：]$/.test(l)&&w<=10)return true;
+  if(l===l.toUpperCase()&&/[A-ZÀ-Ý]/.test(l))return true;
+  if(/^(chapitre|partie|section|introduction|conclusion|préface|résumé|remarque|note|annexe|étape|objectif)\b/i.test(l))return true;
+  if(!/[.!?…,;»]$/.test(l)&&w<=8&&/^[A-ZÀ-Ý0-9]/.test(l))return true;
+  return false;
+}
+function parseBlocks(raw){
+  const lines=raw.replace(/\r/g,'').split('\n'); const blocks=[]; let buf=[];
+  const flush=()=>{ if(buf.length){ const t=buf.join(' ').replace(/\s+/g,' ').trim(); if(t)blocks.push({type:'p',text:t}); buf=[]; } };
+  for(let i=0;i<lines.length;i++){
+    const l=lines[i].trim();
+    if(!l){ flush(); continue; }
+    if(/^#{1,3}\s+/.test(l)){ flush(); blocks.push({type:'h',text:l.replace(/^#{1,3}\s+/,'')}); continue; }
+    if(/^[-*•–—+]\s+/.test(l)){ flush(); blocks.push({type:'li',ord:false,text:l.replace(/^[-*•–—+]\s+/,'')}); continue; }
+    if(/^(\d{1,2}|[a-hA-H])[.)]\s+/.test(l)){ flush(); blocks.push({type:'li',ord:true,text:l.replace(/^(\d{1,2}|[a-hA-H])[.)]\s+/,'')}); continue; }
+    if(/^["«›>]/.test(l)){ flush(); blocks.push({type:'quote',text:l.replace(/^[>»«]+\s*/,'')}); continue; }
+    if(looksHeading(l)){ flush(); blocks.push({type:'h',text:l.replace(/[:：]$/,'')}); continue; }
+    buf.push(l);
+    if(/[.!?…»]$/.test(l)&&lines[i+1]&&lines[i+1].trim()&&/^[A-ZÀ-Ý0-9"«]/.test(lines[i+1].trim())) flush();
+  }
+  flush(); return blocks;
+}
+function words(t){ return t.toLowerCase().match(/[a-zà-ÿ0-9'’-]{4,}/g)||[]; }
+function freqs(t){ const f={}; words(t).forEach(w=>{ const s=w.replace(/['’-]/g,''); if(s.length>=4&&!STOP.has(s))f[s]=(f[s]||0)+1; }); return f; }
+function sentences(t){ const out=[]; const re=/[^.!?…\n]+[.!?…]*/g; let m; while((m=re.exec(t))){ const s=m[0].trim(); if(s.length>25&&s.length<400)out.push(s); } return out; }
+
+function extractRules(blocks,raw){
+  const rules=[];
+  const push=t=>{ t=t.trim(); if(t.length>=12&&t.length<=180&&!rules.some(r=>r.slice(0,30)===t.slice(0,30)))rules.push(t); };
+  blocks.forEach(b=>{ if(b.type==='li')push(b.text); });
+  const actionRe=/\b(dois|doit|faut|fais|fait|commence|commencer|arrête|arrêter|évite|éviter|pratique|pratiquer|applique|appliquer|choisis|marche chaque|chaque jour|tous les jours|jamais|toujours)\b/i;
+  sentences(raw).forEach(s=>{ if(actionRe.test(s)&&!rules.some(r=>s.includes(r)))push(s); });
+  return rules.slice(0,5);
+}
+function analyze(raw){
+  const blocks=parseBlocks(raw);
+  const f=freqs(raw);
+  const scored=sentences(raw).map(s=>{
+    const w=words(s).filter(x=>!STOP.has(x));
+    let sc=0; w.forEach(x=>sc+=(f[x.replace(/['’-]/g,'')]||0));
+    return {s,sc:sc/Math.pow(Math.max(w.length,1),0.6)};
+  }).sort((a,b)=>b.sc-a.sc);
+  const summary=[];
+  for(const {s} of scored){ if(summary.some(x=>x.slice(0,40)===s.slice(0,40)))continue;
+    summary.push(s.length>240?s.slice(0,240).replace(/\s\S*$/,'')+'…':s); if(summary.length>=3)break; }
+  const kw=Object.entries(f).sort((a,b)=>b[1]-a[1])
+    .filter(([w],i,arr)=>!arr.slice(0,i).some(([v])=>v.slice(0,5)===w.slice(0,5)))
+    .slice(0,6).map(([w])=>w.charAt(0).toUpperCase()+w.slice(1));
+  const wc=(raw.trim().match(/\S+/g)||[]).length;
+  return {blocks,summary,keywords:kw,wc,minutes:Math.max(1,Math.round(wc/180))};
+}
+function renderBlocks(blocks){
+  let html='',first=true,i=0;
+  while(i<blocks.length){
+    const b=blocks[i];
+    if(b.type==='li'){
+      const ord=b.ord, items=[];
+      while(i<blocks.length&&blocks[i].type==='li'&&blocks[i].ord===ord){ items.push(blocks[i].text); i++; }
+      html+=(ord?'<ol>':'<ul>')+items.map(t=>'<li>'+esc(t)+'</li>').join('')+(ord?'</ol>':'</ul>');
+      continue;
+    }
+    if(b.type==='h')html+='<h2>'+esc(b.text)+'</h2>';
+    else if(b.type==='quote')html+='<blockquote>'+esc(b.text)+'</blockquote>';
+    else html+='<p>'+esc(b.text)+'</p>';
+    first=false; i++;
+  }
+  return html;
+}
+
+/* ============ ACTIONS ============ */
+document.querySelectorAll('#imp-chips .chip').forEach(c=>c.addEventListener('click',()=>{
+  document.querySelectorAll('#imp-chips .chip').forEach(x=>x.classList.remove('on'));
+  c.classList.add('on'); imp=+c.dataset.v;
+}));
+document.querySelectorAll('#day-chips .chip').forEach(c=>c.addEventListener('click',()=>{
+  document.querySelectorAll('#day-chips .chip').forEach(x=>x.classList.remove('on'));
+  c.classList.add('on'); days=+c.dataset.v;
+}));
+document.getElementById('in-body').addEventListener('input',e=>{
+  const w=(e.target.value.trim().match(/\S+/g)||[]).length;
+  document.getElementById('in-count').textContent=w?w+' mots':'';
+});
+
+function show(s){
+  ['add','coach','lib','read','plan'].forEach(x=>{
+    document.getElementById('screen-'+x).style.display=x===s?'block':'none';
+    const tb=document.getElementById('tb-'+x); if(tb)tb.classList.toggle('active',x===s);
+  });
+  if(s==='coach')renderCoach(); if(s==='lib')renderLib();
+  window.scrollTo(0,0);
+}
+
+function addDoc(){
+  const raw=document.getElementById('in-body').value.trim();
+  if(!raw){ alert('Colle d'+"'"+'abord un texte.'); return; }
+  let title=document.getElementById('in-title').value.trim();
+  const a=analyze(raw);
+  if(!title){
+    const hb=a.blocks.find(b=>b.type==='h');
+    title=hb?hb.text:(a.blocks[0]?a.blocks[0].text.split(/[.!?]/)[0].slice(0,70):'Sans titre');
+  }
+  state.docs.unshift({id:uid(),title,raw,created:new Date().toISOString(),wc:a.wc,imp,
+    plan:{days,start:dayKey(),actions:extractRules(a.blocks,raw),done:{},errors:{}}});
+  saveS();
+  document.getElementById('in-body').value=''; document.getElementById('in-title').value='';
+  currentId=state.docs[0].id; show('read'); openDoc(currentId);
+}
+
+function openDoc(id){
+  currentId=id; const d=state.docs.find(x=>x.id===id); if(!d)return;
+  const a=analyze(d.raw);
+  document.getElementById('rd-title').textContent=d.title;
+  document.getElementById('rd-badges').innerHTML=
+    '<span class="badge">📝 '+a.wc+' mots</span><span class="badge">⏱️ '+a.minutes+' min</span>'+
+    '<span class="badge">'+(d.imp==3?'🔴 Vital':d.imp==2?'⭐⭐ Important':'📌 Normal')+'</span>';
+  const c=document.getElementById('rd-content');
+  c.innerHTML=renderBlocks(a.blocks); c.style.setProperty('--fs',fs+'px');
+  show('read');
+}
+function fontSize(dd){ fs=Math.min(30,Math.max(14,fs+dd)); document.getElementById('rd-content').style.setProperty('--fs',fs+'px'); }
+
+function showCoach(){ planDocId=currentId; renderPlan(); show('plan'); }
+function editDays(){
+  const d=state.docs.find(x=>x.id===planDocId); if(!d)return;
+  const v=prompt('Nombre de jours pour cette discipline (7 à 365) :',d.plan.days);
+  if(v===null)return;
+  const n=Math.max(7,Math.min(365,parseInt(v)||d.plan.days));
+  d.plan.days=n; saveS(); renderPlan();
+}
+
+function planStats(d){
+  const doneCount=Object.keys(d.plan.done).length;
+  const dayN=diffDays(d.plan.start,dayKey())+1;
+  let miss=0;
+  for(let i=0;i<Math.min(dayN-1,d.plan.days);i++){
+    const dt=new Date(); dt.setDate(dt.getDate()-(i+1));
+    if(!d.plan.done[dayKey(dt)])miss++;
+  }
+  return {doneCount,dayN,miss,pct:Math.round(100*Math.min(doneCount,d.plan.days)/d.plan.days)};
+}
+
+function renderPlan(){
+  const d=state.docs.find(x=>x.id===planDocId); if(!d)return;
+  const a=analyze(d.raw);
+  document.getElementById('pl-title').textContent=d.title;
+  const st=planStats(d);
+  document.getElementById('pl-stats').innerHTML=
+    '<div class="stat"><div class="n">'+st.pct+'%</div><div class="muted">Progression</div></div>'+
+    '<div class="stat"><div class="n">'+Math.min(st.dayN,d.plan.days)+'/'+d.plan.days+'</div><div class="muted">Jour</div></div>'+
+    '<div class="stat"><div class="n">'+st.doneCount+'</div><div class="muted">Jours faits ✅</div></div>'+
+    '<div class="stat"><div class="n">'+st.miss+'</div><div class="muted">Jours manqués</div></div>';
+  document.getElementById('pl-fill').style.width=st.pct+'%';
+  document.getElementById('pl-pct').textContent=st.pct>=100?'🏆 Discipline accomplie ! Tu peux recommencer un cycle ou passer au texte suivant.':
+    (d.plan.days-st.doneCount)+' jour(s) restant(s) pour transformer ce texte en force.';
+  let cal='';
+  for(let i=0;i<d.plan.days;i++){
+    const dt=new Date(d.plan.start); dt.setDate(dt.getDate()+i);
+    const k=dayKey(dt);
+    const cls=d.plan.done[k]?'done':(k<dayKey()?'miss':'')+(k===dayKey()?' today':'');
+    cal+='<div class="cd '+cls+'">'+(i+1)+'</div>';
+  }
+  document.getElementById('pl-cal').innerHTML=cal;
+
+  const today=document.getElementById('pl-today');
+  const act=d.plan.actions.length?(d.plan.actions[(Math.max(0,Math.min(st.dayN,d.plan.days))-1)%d.plan.actions.length]):'Relis le texte et applique-le.';
+  if(d.plan.done[dayKey()]){
+    today.innerHTML='<p style="line-height:1.7">✅ <strong>Jour validé !</strong> Reviens demain. « '+esc(act)+' »</p>';
+  }else{
+    today.innerHTML='<p style="line-height:1.7">Aujourd\'hui, applique ceci : <strong>« '+esc(act)+' »</strong></p>'+
+      '<div class="row" style="margin-top:12px">'+
+      '<button class="primary big" onclick="checkToday()">✅ Je l\'ai appliqué aujourd\'hui</button></div>';
+  }
+  document.getElementById('pl-rules').innerHTML=d.plan.actions.length
+    ?d.plan.actions.map(r=>'<li>'+esc(r)+'</li>').join(''):'<li>Pas de règle détectée — ajoute des listes ou des phrases d\'action dans ton texte.</li>';
+  const errs=Object.keys(d.plan.errors).sort().reverse();
+  document.getElementById('pl-errors').innerHTML=errs.length
+    ?errs.map(k=>'<div class="row" style="padding:6px 0; border-bottom:1px solid var(--border)"><span style="flex:1">❌ '+esc(d.plan.errors[k])+'</span><button class="danger" onclick="delError(\''+k+'\')">✕</button></div>').join('')
+    :'<p class="muted">Aucune erreur notée. Note-les pour ne plus les refaire.</p>';
+  document.getElementById('pl-summary').innerHTML=a.summary.length
+    ?a.summary.map(s=>'<li>'+esc(s)+'</li>').join(''):'<li>Texte trop court.</li>';
+}
+function checkToday(){
+  const d=state.docs.find(x=>x.id===planDocId); if(!d)return;
+  d.plan.done[dayKey()]=true; saveS(); renderPlan();
+}
+function addError(){
+  const d=state.docs.find(x=>x.id===planDocId); if(!d)return;
+  const v=document.getElementById('err-in').value.trim(); if(!v)return;
+  d.plan.errors[dayKey()+'-'+Date.now()%1000]=v;
+  document.getElementById('err-in').value=''; saveS(); renderPlan();
+}
+function delError(k){
+  const d=state.docs.find(x=>x.id===planDocId); if(!d)return;
+  delete d.plan.errors[k]; saveS(); renderPlan();
+}
+
+/* Coach du jour (tous les textes) */
+function renderCoach(){
+  const act=state.docs.filter(d=>d.plan&&d.plan.actions&&d.plan.actions.length&&Object.keys(d.plan.done).length+Object.keys(d.plan.errors).length>=0);
+  const el=document.getElementById('coach-list');
+  const active=state.docs.filter(d=>d.plan&&d.plan.days&&planStats(d).pct<100);
+  if(active.length===0){
+    el.innerHTML='<div class="card" style="text-align:center;padding:30px"><div style="font-size:2.4rem">💪</div>'+
+      '<p class="muted" style="margin-top:10px">Aucune discipline en cours.<br>Ajoute un texte important → il devient ta discipline du jour.</p>'+
+      '<button class="primary" style="margin-top:14px" onclick="show(\'add\')">＋ Ajouter un texte</button></div>';
+    return;
+  }
+  el.innerHTML=active.map(d=>{
+    const st=planStats(d);
+    const actTxt=d.plan.actions.length?d.plan.actions[(Math.max(0,Math.min(st.dayN,d.plan.days))-1)%d.plan.actions.length]:'Relis et applique.';
+    const errs=Object.keys(d.plan.errors).length;
+    let msg;
+    if(d.plan.done[dayKey()])msg='<span style="color:var(--green)">✅ Jour validé — bravo, continue demain.</span>';
+    else if(st.miss>0)msg='<span style="color:var(--red)">⚠️ '+st.miss+' jour(s) manqué(s). La règle : ne manque jamais 2 jours de suite. Rattrape maintenant.</span>';
+    else msg='Prêt ? Une seule action aujourd\'hui, c\'est tout ce qui compte.';
+    return '<div class="card" onclick="planDocId='+d.id+';renderPlan();show(\'plan\')" style="cursor:pointer">'+
+      '<div class="row" style="justify-content:space-between; margin-bottom:8px"><strong>'+esc(d.title)+'</strong>'+
+      '<span class="badge">'+Math.min(st.dayN,d.plan.days)+'/'+d.plan.days+' jours</span></div>'+
+      '<div class="bar"><div class="fill" style="width:'+st.pct+'%"></div></div>'+
+      '<p style="margin:10px 0; line-height:1.6">🎯 <strong>'+esc(actTxt)+'</strong></p>'+
+      '<p class="muted">'+msg+(errs?' · ❌ '+errs+' erreur(s) notée(s)':'')+'</p></div>';
+  }).join('');
+}
+
+/* Bibliothèque */
+function renderLib(){
+  const q=(document.getElementById('lib-search').value||'').trim().toLowerCase();
+  let list=state.docs.slice();
+  if(q)list=list.filter(d=>(d.title+' '+d.raw).toLowerCase().includes(q));
+  list.sort((a,b)=>(b.imp-a.imp)||(b.created>a.created?-1:1));
+  document.getElementById('lib-list').innerHTML=list.length===0
+    ?'<p class="muted" style="text-align:center;padding:18px">'+(q?'Aucun résultat.':'Bibliothèque vide — ajoute ton premier texte.')+'</p>'
+    :list.map(d=>{
+      const st=d.plan?planStats(d):null;
+      return '<div class="lib-item" onclick="openDoc('+d.id+')">'+
+        '<div><div class="t"><span class="imp'+d.imp+'">'+(d.imp==3?'🔴':d.imp==2?'⭐⭐':'📌')+'</span> '+esc(d.title)+'</div>'+
+        '<div class="meta">'+new Date(d.created).toLocaleDateString('fr-FR')+' · '+d.wc+' mots'+(st?' · 💪 '+st.pct+'%':'')+'</div></div>'+
+        '<button class="danger" onclick="event.stopPropagation();delDoc('+d.id+')">🗑️</button></div>';
+    }).join('');
+}
+function delDoc(id){
+  if(confirm('Supprimer ce texte et sa discipline ?')){
+    state.docs=state.docs.filter(x=>x.id!==id); saveS(); renderLib();
+  }
+}
+function exportAll(){
+  const blob=new Blob([JSON.stringify(state,null,2)],{type:'application/json'});
+  const a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download='alino-coach-sauvegarde.json'; a.click();
+}
+function importAll(ev){
+  const file=ev.target.files[0]; if(!file)return;
+  const r=new FileReader();
+  r.onload=()=>{ try{
+    const d=JSON.parse(r.result);
+    if(!Array.isArray(d.docs))throw 0;
+    d.docs.forEach(x=>{x.id=uid();state.docs.push(x);});
+    saveS(); alert('Import réussi : '+d.docs.length+' texte(s).');
+  }catch(e){alert('Fichier invalide.');} };
+  r.readAsText(file); ev.target.value='';
+}
+
+show('add');
+if('serviceWorker' in navigator){window.addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));}
+</script>
+</body>
+</html>

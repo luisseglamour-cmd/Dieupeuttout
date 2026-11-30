@@ -4,6 +4,7 @@ const ASSETS = [
   './index.html',
   './notes.html',
   './lecteur.html',
+  './coach.html',
   './manifest.json',
   './icon.svg',
   './icon-maskable.svg',
