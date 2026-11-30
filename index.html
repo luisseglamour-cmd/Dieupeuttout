@@ -1,0 +1,349 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Ma Vie Forte — Habitudes, Objectifs, Journal</title>
+<style>
+  :root{
+    --bg:#0f1220; --card:#1a1f33; --card2:#222841; --text:#e8eaf6; --muted:#9aa3c0;
+    --accent:#6c8cff; --green:#3ddc84; --red:#ff6b6b; --gold:#ffca28;
+  }
+  *{box-sizing:border-box; margin:0; padding:0; font-family:'Segoe UI',system-ui,sans-serif;}
+  body{background:var(--bg); color:var(--text); min-height:100vh; padding-bottom:90px;}
+  header{padding:20px; text-align:center;}
+  header h1{font-size:1.5rem;} header p{color:var(--muted); font-size:.9rem;}
+  nav{display:flex; justify-content:center; gap:8px; flex-wrap:wrap; padding:10px;}
+  nav button{background:var(--card); border:1px solid #2e3555; color:var(--muted); padding:8px 16px;
+    border-radius:20px; cursor:pointer; font-size:.9rem; transition:.2s;}
+  nav button.active{background:var(--accent); color:#fff; border-color:var(--accent);}
+  main{max-width:900px; margin:0 auto; padding:10px 16px;}
+  .card{background:var(--card); border-radius:14px; padding:18px; margin-bottom:16px; border:1px solid #2e3555;}
+  .card h2{font-size:1.05rem; margin-bottom:12px; display:flex; align-items:center; gap:8px;}
+  .muted{color:var(--muted); font-size:.85rem;}
+  .row{display:flex; gap:10px; flex-wrap:wrap; align-items:center;}
+  input[type=text], textarea, input[type=number], select{
+    background:var(--card2); border:1px solid #2e3555; color:var(--text); border-radius:8px;
+    padding:10px; font-size:.95rem; width:100%;}
+  textarea{min-height:110px; resize:vertical;}
+  button.primary{background:var(--accent); color:#fff; border:none; padding:10px 18px;
+    border-radius:8px; cursor:pointer; font-size:.9rem;}
+  button.small{background:var(--card2); color:var(--muted); border:1px solid #2e3555;
+    padding:4px 10px; border-radius:6px; cursor:pointer; font-size:.8rem;}
+  .grid7{display:grid; grid-template-columns:repeat(7,1fr); gap:6px; margin-top:8px;}
+  .day{background:var(--card2); border-radius:8px; text-align:center; padding:6px 2px; cursor:pointer;
+    border:2px solid transparent; user-select:none;}
+  .day .dl{font-size:.65rem; color:var(--muted);}
+  .day .dv{font-size:1.1rem;}
+  .day.done{background:rgba(61,220,132,.15); border-color:var(--green);}
+  .day.today{border-color:var(--accent);}
+  .habit-head{display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap;}
+  .streak{color:var(--gold); font-size:.8rem;}
+  .goal{display:flex; align-items:center; gap:10px; margin-bottom:12px;}
+  .goal .bar{flex:1; background:var(--card2); border-radius:6px; height:10px; overflow:hidden;}
+  .goal .fill{height:100%; background:var(--green); transition:width .3s;}
+  .entry{border-left:3px solid var(--accent); padding:8px 12px; margin-bottom:12px; background:var(--card2); border-radius:0 8px 8px 0;}
+  .entry .date{color:var(--accent); font-size:.75rem; margin-bottom:4px;}
+  .stats{display:flex; gap:10px; flex-wrap:wrap; margin-bottom:16px;}
+  .stat{flex:1; min-width:120px; background:var(--card); border-radius:12px; padding:14px; text-align:center; border:1px solid #2e3555;}
+  .stat .num{font-size:1.6rem; font-weight:700; color:var(--accent);}
+  .pill{background:var(--card2); border-radius:20px; padding:3px 10px; font-size:.75rem; color:var(--muted);}
+  footer-bar, .bottombar{position:fixed; bottom:0; left:0; right:0; background:var(--card);
+    border-top:1px solid #2e3555; display:flex; justify-content:center; gap:6px; padding:8px;}
+  .bottombar button{background:none; border:none; color:var(--muted); padding:6px 14px; cursor:pointer; border-radius:8px; font-size:.8rem;}
+  .bottombar button.active{color:var(--accent); background:rgba(108,140,255,.12);}
+  @media(min-width:700px){ .bottombar{display:none;} }
+  .empty{color:var(--muted); text-align:center; padding:20px; font-size:.9rem;}
+</style>
+</head>
+<body>
+<header>
+  <h1>🔥 Ma Vie Forte</h1>
+  <p>Ta force se construit un jour à la fois.</p>
+</header>
+
+<main>
+  <!-- ======== TABLEAU DE BORD ======== -->
+  <section id="tab-dashboard">
+    <div class="stats" id="stats"></div>
+    <div class="card">
+      <h2>✅ Habitudes du jour</h2>
+      <div id="today-habits"></div>
+    </div>
+    <div class="card">
+      <h2>🎯 Progression des objectifs</h2>
+      <div id="goals-summary"></div>
+    </div>
+    <div class="card">
+      <h2>💡 Rappel du jour</h2>
+      <p id="quote" class="muted"></p>
+    </div>
+  </section>
+
+  <!-- ======== HABITUDES ======== -->
+  <section id="tab-habits" style="display:none">
+    <div class="card">
+      <h2>➕ Nouvelle habitude</h2>
+      <div class="row">
+        <input type="text" id="habit-name" placeholder="Ex : Sport, Lecture 20 min, Pas d'écran avant de dormir…">
+        <button class="primary" onclick="addHabit()">Ajouter</button>
+      </div>
+    </div>
+    <div id="habits-list"></div>
+  </section>
+
+  <!-- ======== OBJECTIFS ======== -->
+  <section id="tab-goals" style="display:none">
+    <div class="card">
+      <h2>➕ Nouvel objectif</h2>
+      <div class="row" style="margin-bottom:8px">
+        <input type="text" id="goal-name" placeholder="Ex : Courir 5 km sans m'arrêter">
+      </div>
+      <div class="row">
+        <input type="number" id="goal-total" placeholder="Étapes total (ex : 50)" style="max-width:200px">
+        <button class="primary" onclick="addGoal()">Ajouter</button>
+      </div>
+    </div>
+    <div id="goals-list"></div>
+  </section>
+
+  <!-- ======== JOURNAL ======== -->
+  <section id="tab-journal" style="display:none">
+    <div class="card">
+      <h2>📝 Entrée du jour</h2>
+      <p class="muted" style="margin-bottom:8px">3 questions rapides :</p>
+      <p class="muted">1. Une victoire d'aujourd'hui</p>
+      <textarea id="j-win" style="margin:4px 0 10px"></textarea>
+      <p class="muted">2. Une leçon apprise</p>
+      <textarea id="j-lesson" style="margin:4px 0 10px"></textarea>
+      <p class="muted">3. Demain, je vais…</p>
+      <textarea id="j-tomorrow" style="margin:4px 0 12px"></textarea>
+      <button class="primary" onclick="saveEntry()">Enregistrer</button>
+    </div>
+    <div id="entries-list"></div>
+  </section>
+
+  <!-- ======== VISION ======== -->
+  <section id="tab-vision" style="display:none">
+    <div class="card">
+      <h2>🧭 Ma vision (relis-la chaque semaine)</h2>
+      <p class="muted" style="margin-bottom:8px">Dans 10 ans, je veux être quelqu'un qui…</p>
+      <textarea id="vision-text" oninput="saveVision()" placeholder="Écris ici ta vision, tes règles, ta phrase de vie…"></textarea>
+      <p class="muted" style="margin-top:8px">💾 Sauvegardé automatiquement dans ce navigateur.</p>
+    </div>
+    <div class="card">
+      <h2>⚠️ Zone de sécurité</h2>
+      <p class="muted" style="margin-bottom:10px">Exporter tes données (sauvegarde) ou tout effacer.</p>
+      <div class="row">
+        <button class="small" onclick="exportData()">⬇️ Exporter (JSON)</button>
+        <button class="small" onclick="resetAll()">🗑️ Tout effacer</button>
+      </div>
+    </div>
+  </section>
+</main>
+
+<div class="bottombar">
+  <button onclick="showTab('dashboard')" id="bb-dashboard">📊 Jour</button>
+  <button onclick="showTab('habits')" id="bb-habits">✅ Habitudes</button>
+  <button onclick="showTab('goals')" id="bb-goals">🎯 Objectifs</button>
+  <button onclick="showTab('journal')" id="bb-journal">📝 Journal</button>
+  <button onclick="showTab('vision')" id="bb-vision">🧭 Vision</button>
+</div>
+
+<script>
+const KEY='vie-forte-v1';
+const QUOTES=[
+ "La discipline est le pont entre les objectifs et les accomplissements. — Jim Rohn",
+ "On ne monte pas en flèche : on monte marche par marche.",
+ "Ne manque jamais deux fois de suite la même habitude.",
+ "Ce que tu fais tous les jours compte plus que ce que tu fais de temps en temps.",
+ "La force, c'est de continuer quand ça devient ennuyeux.",
+ "Petits pas chaque jour > grand effort une fois par mois.",
+ "Ton futur toi te regarde. Fais-lui plaisir.",
+ "L'argent que tu n'épargnes pas aujourd'hui, tu le regretteras demain.",
+ "Le corps suit l'esprit. Entraîne les deux."
+];
+let state=load();
+
+function load(){
+  try{ return JSON.parse(localStorage.getItem(KEY)) || def(); }catch(e){ return def(); }
+}
+function def(){ return {habits:[],goals:[],entries:{},vision:''}; }
+function save(){ localStorage.setItem(KEY,JSON.stringify(state)); }
+
+function todayKey(d=new Date()){
+  return d.toISOString().slice(0,10);
+}
+function lastNDays(n){
+  const days=[]; const names=['Dim','Lun','Mar','Mer','Jeu','Ven','Sam'];
+  for(let i=n-1;i>=0;i--){
+    const d=new Date(); d.setDate(d.getDate()-i);
+    days.push({key:todayKey(d), label:names[d.getDay()], today:i===0});
+  }
+  return days;
+}
+
+function showTab(t){
+  ['dashboard','habits','goals','journal','vision'].forEach(x=>{
+    document.getElementById('tab-'+x).style.display = x===t?'block':'none';
+    document.getElementById('bb-'+x).classList.toggle('active', x===t);
+  });
+  render();
+}
+
+function addHabit(){
+  const el=document.getElementById('habit-name');
+  const name=el.value.trim(); if(!name)return;
+  state.habits.push({id:Date.now(), name, checks:{}}); el.value=''; save(); render();
+}
+function delHabit(id){ state.habits=state.habits.filter(h=>h.id!==id); save(); render(); }
+function toggleCheck(hid,key){
+  const h=state.habits.find(h=>h.id===hid); if(!h)return;
+  if(h.checks[key]) delete h.checks[key]; else h.checks[key]=true;
+  save(); render();
+}
+function streak(h){
+  let s=0; const d=new Date();
+  for(;;){
+    const k=todayKey(d);
+    if(h.checks[k]) s++; else if(s>0||k===todayKey()) break; else break;
+    d.setDate(d.getDate()-1);
+    if(s===0) break;
+  }
+  return s;
+}
+
+function addGoal(){
+  const n=document.getElementById('goal-name').value.trim();
+  const t=parseInt(document.getElementById('goal-total').value)||1;
+  if(!n)return;
+  state.goals.push({id:Date.now(), name:n, total:t, done:0});
+  document.getElementById('goal-name').value=''; document.getElementById('goal-total').value='';
+  save(); render();
+}
+function bumpGoal(id,delta){
+  const g=state.goals.find(g=>g.id===id); if(!g)return;
+  g.done=Math.max(0,Math.min(g.total,g.done+delta)); save(); render();
+}
+function delGoal(id){ state.goals=state.goals.filter(g=>g.id!==id); save(); render(); }
+
+function saveEntry(){
+  const w=document.getElementById('j-win').value.trim();
+  const l=document.getElementById('j-lesson').value.trim();
+  const t=document.getElementById('j-tomorrow').value.trim();
+  if(!w&&!l&&!t)return;
+  state.entries[todayKey()]={win:w,lesson:l,tomorrow:t};
+  save();
+  ['j-win','j-lesson','j-tomorrow'].forEach(id=>document.getElementById(id).value='');
+  render();
+}
+
+function saveVision(){ state.vision=document.getElementById('vision-text').value; save(); }
+
+function exportData(){
+  const blob=new Blob([JSON.stringify(state,null,2)],{type:'application/json'});
+  const a=document.createElement('a'); a.href=URL.createObjectURL(blob);
+  a.download='vie-forte-sauvegarde.json'; a.click();
+}
+function resetAll(){
+  if(confirm('Effacer TOUTES tes données ? (exporte d'+"'abord si tu veux les garder)")){
+    localStorage.removeItem(KEY); state=def(); render();
+  }
+}
+
+function render(){
+  // Stats
+  const habitCount=state.habits.length;
+  let doneToday=0;
+  state.habits.forEach(h=>{ if(h.checks[todayKey()]) doneToday++; });
+  const entryCount=Object.keys(state.entries).length;
+  const bestStreak=state.habits.reduce((m,h)=>Math.max(m,streak(h)),0);
+  document.getElementById('stats').innerHTML=`
+    <div class="stat"><div class="num">${doneToday}/${habitCount||0}</div><div class="muted">Aujourd'hui</div></div>
+    <div class="stat"><div class="num">${bestStreak}</div><div class="muted">Meilleure série 🔥</div></div>
+    <div class="stat"><div class="num">${entryCount}</div><div class="muted">Jours de journal</div></div>`;
+
+  // Today habits (dashboard)
+  const th=document.getElementById('today-habits');
+  th.innerHTML = habitCount===0 ? '<div class="empty">Aucune habitude. Va dans l'+"'"+'onglet ✅ Habitudes pour commencer.</div>'
+    : state.habits.map(h=>`
+      <div class="goal">
+        <span style="flex:1">${h.checks[todayKey()]?'✅':'⬜'} ${h.name}</span>
+        <span class="streak">🔥 ${streak(h)}</span>
+        <button class="small" onclick="toggleCheck(${h.id},'${todayKey()}')">${h.checks[todayKey()]?'Annuler':'Fait !'}</button>
+      </div>`).join('');
+
+  // Goals summary
+  const gs=document.getElementById('goals-summary');
+  gs.innerHTML = state.goals.length===0 ? '<div class="empty">Aucun objectif pour l'+"'"+'instant.</div>'
+    : state.goals.map(g=>{
+        const pct=Math.round(100*g.done/g.total);
+        return `<div class="goal">
+          <span style="min-width:130px">${g.name}</span>
+          <div class="bar"><div class="fill" style="width:${pct}%"></div></div>
+          <span class="pill">${g.done}/${g.total} (${pct}%)</span>
+        </div>`;}).join('');
+
+  // Quote
+  document.getElementById('quote').textContent=QUOTES[new Date().getDate()%QUOTES.length];
+
+  // Habits list with 7-day grid
+  const days=lastNDays(7);
+  const hl=document.getElementById('habits-list');
+  hl.innerHTML = habitCount===0 ? '<div class="card empty">Ajoute ta première habitude ci-dessus 👆</div>'
+    : state.habits.map(h=>`
+      <div class="card">
+        <div class="habit-head">
+          <strong>${h.name}</strong>
+          <span class="row">
+            <span class="streak">🔥 série : ${streak(h)}</span>
+            <button class="small" onclick="delHabit(${h.id})">Supprimer</button>
+          </span>
+        </div>
+        <div class="grid7">
+          ${days.map(d=>`
+            <div class="day ${h.checks[d.key]?'done':''} ${d.today?'today':''}"
+                 onclick="toggleCheck(${h.id},'${d.key}')">
+              <div class="dl">${d.label}</div>
+              <div class="dv">${h.checks[d.key]?'✅':'·'}</div>
+            </div>`).join('')}
+        </div>
+      </div>`).join('');
+
+  // Goals list
+  const gl=document.getElementById('goals-list');
+  gl.innerHTML = state.goals.length===0 ? '<div class="card empty">Ajoute ton premier objectif ci-dessus 👆</div>'
+    : state.goals.map(g=>{
+        const pct=Math.round(100*g.done/g.total);
+        return `<div class="card">
+          <div class="habit-head"><strong>${g.name}</strong>
+            <button class="small" onclick="delGoal(${g.id})">Supprimer</button></div>
+          <div class="goal" style="margin-top:10px">
+            <button class="small" onclick="bumpGoal(${g.id},-1)">−</button>
+            <div class="bar"><div class="fill" style="width:${pct}%"></div></div>
+            <button class="small" onclick="bumpGoal(${g.id},1)">+1 étape</button>
+            <span class="pill">${g.done}/${g.total}</span>
+          </div>
+        </div>`;}).join('');
+
+  // Journal entries
+  const keys=Object.keys(state.entries).sort().reverse();
+  const el=document.getElementById('entries-list');
+  el.innerHTML = keys.length===0 ? '<div class="card empty">Ton journal est vide. Écris ta première entrée 👆</div>'
+    : keys.map(k=>{
+        const e=state.entries[k];
+        return `<div class="card entry" style="border-left-color:var(--accent)">
+          <div class="date">📅 ${k}</div>
+          ${e.win?`<p><strong>Victoire :</strong> ${e.win}</p>`:''}
+          ${e.lesson?`<p><strong>Leçon :</strong> ${e.lesson}</p>`:''}
+          ${e.tomorrow?`<p><strong>Demain :</strong> ${e.tomorrow}</p>`:''}
+        </div>`;}).join('');
+
+  // Vision
+  document.getElementById('vision-text').value=state.vision||'';
+}
+
+showTab('dashboard');
+</script>
+</body>
+</html>
