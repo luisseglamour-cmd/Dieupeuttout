@@ -1,0 +1,335 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Alino Lecteur — Mets en forme et comprends tes textes</title>
+<style>
+  :root{
+    --bg:#0f1220; --card:#1a1f33; --card2:#222841; --text:#e8eaf6; --muted:#9aa3c0;
+    --accent:#6c8cff; --green:#3ddc84; --gold:#ffca28; --red:#ff6b6b; --border:#2e3555;
+  }
+  *{box-sizing:border-box; margin:0; padding:0; font-family:'Segoe UI',system-ui,sans-serif;}
+  body{background:var(--bg); color:var(--text); min-height:100vh; padding-bottom:80px;}
+  header{display:flex; align-items:center; gap:10px; padding:12px 16px; background:var(--card); border-bottom:1px solid var(--border); flex-wrap:wrap;}
+  header h1{font-size:1.1rem;}
+  header .spacer{flex:1;}
+  button{cursor:pointer; border:none; border-radius:8px; font-size:.85rem; padding:8px 12px;}
+  button.primary{background:var(--accent); color:#fff;}
+  button.ghost{background:var(--card2); color:var(--muted); border:1px solid var(--border);}
+  button.danger{background:none; color:var(--red);}
+  main{max-width:900px; margin:0 auto; padding:14px 16px;}
+  .card{background:var(--card); border-radius:14px; padding:18px; margin-bottom:16px; border:1px solid var(--border);}
+  .card h2{font-size:1rem; margin-bottom:10px;}
+  textarea{background:var(--card2); border:1px solid var(--border); color:var(--text); border-radius:10px;
+    padding:14px; font-size:1rem; line-height:1.6; width:100%; min-height:260px; resize:vertical; outline:none;}
+  input[type=text]{background:var(--card2); border:1px solid var(--border); color:var(--text);
+    border-radius:8px; padding:10px; font-size:.95rem; width:100%;}
+  .muted{color:var(--muted); font-size:.85rem;}
+  .row{display:flex; gap:8px; flex-wrap:wrap; align-items:center;}
+
+  /* ===== LECTURE ===== */
+  #reader{display:none;}
+  .doc-head{margin-bottom:14px;}
+  .doc-head h1{font-family:Georgia,'Times New Roman',serif; font-size:1.7rem; line-height:1.25; margin-bottom:10px;}
+  .badges{display:flex; gap:8px; flex-wrap:wrap;}
+  .badge{background:var(--card2); border:1px solid var(--border); color:var(--muted); font-size:.72rem;
+    border-radius:20px; padding:3px 11px;}
+  .ai-box{background:linear-gradient(135deg,rgba(108,140,255,.12),rgba(61,220,132,.08));
+    border:1px solid rgba(108,140,255,.35); border-radius:12px; padding:14px 16px; margin-bottom:16px;}
+  .ai-box h3{font-size:.8rem; text-transform:uppercase; letter-spacing:.08em; color:var(--accent); margin-bottom:8px;}
+  .ai-box li{margin-left:18px; margin-bottom:6px; line-height:1.55;}
+  .kw{display:flex; gap:6px; flex-wrap:wrap; margin:12px 0 4px;}
+  .kw span{background:var(--card2); border:1px solid var(--border); color:var(--muted); font-size:.75rem; border-radius:16px; padding:3px 10px;}
+  .content{font-size:var(--fs,19px); line-height:1.85;}
+  .content h2{font-family:Georgia,serif; font-size:1.35rem; margin:1.6em 0 .6em; padding-bottom:6px; border-bottom:2px solid var(--accent); opacity:.95;}
+  .content p{margin-bottom:1.1em; text-align:justify; hyphens:auto;}
+  .content p::first-letter{}
+  .content .firstp::first-letter{font-family:Georgia,serif; font-size:3.1em; float:left; line-height:.9; padding:4px 8px 0 0; color:var(--accent);}
+  .content ul,.content ol{margin:0 0 1.1em 26px;}
+  .content li{margin-bottom:.45em;}
+  .content blockquote{border-left:3px solid var(--gold); background:var(--card2); padding:10px 16px; margin:0 0 1.1em; border-radius:0 10px 10px 0; font-style:italic;}
+  .sep{border:none; border-top:1px dashed var(--border); margin:1.4em 0;}
+
+  /* thèmes lecture */
+  #reader.rp-light{--bg:#f7f7f5; --card:#ffffff; --card2:#f0f0ec; --text:#222; --muted:#667; --border:#ddd;}
+  #reader.rp-sepia{--bg:#f4ecd8; --card:#efe5cd; --card2:#e8dcc0; --text:#3b3021; --muted:#8a7a5c; --border:#d8c9a5;}
+  #reader.rp-light .content p,#reader.rp-sepia .content p{color:var(--text);}
+
+  /* bibliothèque */
+  .lib-item{display:flex; justify-content:space-between; align-items:center; gap:10px;
+    padding:12px 14px; border-bottom:1px solid var(--border); cursor:pointer;}
+  .lib-item:hover{background:var(--card2);}
+  .lib-item .t{font-weight:600; font-size:.92rem;}
+  .lib-item .meta{font-size:.72rem; color:var(--muted);}
+
+  @media print{
+    header,.row,.ai-box .h-btns,button{display:none !important;}
+    body{background:#fff; color:#000;}
+    .content{color:#000; font-size:12pt;}
+  }
+</style>
+</head>
+<body>
+<header>
+  <h1>✨ Alino Lecteur</h1>
+  <div class="spacer"></div>
+  <button class="primary" onclick="showScreen('input')">＋ Nouveau texte</button>
+  <button class="ghost" onclick="showScreen('lib')">🗂️ Ma bibliothèque</button>
+</header>
+
+<main>
+  <!-- ÉCRAN 1 : COLLER LE TEXTE -->
+  <section id="screen-input">
+    <div class="card">
+      <h2>📥 Colle ton texte ici</h2>
+      <p class="muted" style="margin-bottom:10px">Copie-colle n'importe quel texte (cours, article, lettre, rapport…). L'assistant le nettoie, le structure en sections, en extrait les points clés et le rend agréable à lire.</p>
+      <input type="text" id="in-title" placeholder="Titre (facultatif — je le trouve automatiquement sinon)" style="margin-bottom:10px">
+      <textarea id="in-body" placeholder="Colle ton texte ici…"></textarea>
+      <div class="row" style="margin-top:12px">
+        <button class="primary" onclick="transform()">✨ Mettre en forme &amp; analyser</button>
+        <button class="ghost" onclick="demo()">Essayer un exemple</button>
+        <span class="muted" id="in-count"></span>
+      </div>
+    </div>
+  </section>
+
+  <!-- ÉCRAN 2 : LECTURE -->
+  <section id="reader">
+    <div class="card">
+      <div class="doc-head">
+        <h1 id="doc-title"></h1>
+        <div class="badges" id="doc-badges"></div>
+      </div>
+      <div class="row" style="margin-bottom:14px">
+        <button class="primary" onclick="saveDoc()">💾 Sauvegarder</button>
+        <button class="ghost" onclick="copyText()">📋 Copier</button>
+        <button class="ghost" onclick="window.print()">🖨️ Imprimer / PDF</button>
+        <button class="ghost" onclick="showScreen('input')">✏️ Modifier</button>
+        <span class="spacer" style="flex:1"></span>
+        <button class="ghost" onclick="fontSize(-1)">A−</button>
+        <button class="ghost" onclick="fontSize(1)">A+</button>
+        <button class="ghost" id="theme-btn" onclick="cycleTheme()">🌙 Thème</button>
+      </div>
+      <div class="ai-box">
+        <h3>🎯 Points clés</h3>
+        <ul id="ai-summary"></ul>
+        <div class="kw" id="ai-kw"></div>
+      </div>
+      <div class="content" id="doc-content"></div>
+    </div>
+  </section>
+
+  <!-- ÉCRAN 3 : BIBLIOTHÈQUE -->
+  <section id="screen-lib" style="display:none">
+    <div class="card">
+      <h2>🗂️ Ma bibliothèque</h2>
+      <div id="lib-list"></div>
+      <div class="row" style="margin-top:12px">
+        <button class="ghost" onclick="exportLib()">⬇️ Exporter tout (JSON)</button>
+        <button class="ghost" onclick="document.getElementById('import-file').click()">⬆️ Importer</button>
+        <input type="file" id="import-file" accept=".json" style="display:none" onchange="importLib(event)">
+      </div>
+    </div>
+  </section>
+</main>
+
+<script>
+const KEY='alino-lecteur-v1';
+const STOP=new Set(('le la les un une des du de d au aux et ou mais donc or ni car que qui quoi dont où à a dans par pour sur sous avec sans chez vers en y il elle ils elles je tu nous vous on me te se lui leur mon ma mes ton ta tes son sa ses notre nos votre vos leurs ce cet cette ces cela ceci celui celle ceux est sont était étaient être avoir ai as ont avons avez avais fait faire plus moins très tout tous toute toutes autre autres même aussi comme si ne pas non oui alors quand puis ensuite enfin déjà encore toujours jamais entre selon pendant après avant depuis car the of and to in is it that this for with'.split(' ')));
+let state=load(), current=null, fs=19;
+const THEMES=['dark','sepia','light'], TNAMES={dark:'🌙 Thème',sepia:'🌅 Thème',light:'☀️ Thème'};
+let themeIdx=0;
+
+function load(){ try{ return JSON.parse(localStorage.getItem(KEY))||{docs:[]}; }catch(e){ return {docs:[]}; } }
+function saveState(){ localStorage.setItem(KEY,JSON.stringify(state)); }
+function uid(){ return Date.now()+Math.floor(Math.random()*1000); }
+function esc(s){ return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+
+/* ================= MOTEUR D'ANALYSE ================= */
+function looksHeading(line){
+  const w=line.split(/\s+/).length;
+  if(line.length===0||line.length>70||w>10)return false;
+  if(/^#{1,3}\s+/.test(line))return true;
+  if(/[:：]$/.test(line)&&w<=10)return true;
+  if(line===line.toUpperCase()&&/[A-ZÀ-Ý]/.test(line))return true;
+  if(/^(chapitre|partie|section|introduction|conclusion|préface|résumé|remarque|note|annexe|étape|objectif)\b/i.test(line))return true;
+  if(!/[.!?…,;»]$/.test(line)&&w<=8&&/^[A-ZÀ-Ý0-9]/.test(line))return true;
+  return false;
+}
+function parseBlocks(raw){
+  const lines=raw.replace(/\r/g,'').split('\n');
+  const blocks=[]; let buf=[];
+  const flush=()=>{ if(buf.length){ const t=buf.join(' ').replace(/\s+/g,' ').trim(); if(t)blocks.push({type:'p',text:t}); buf=[]; } };
+  for(let i=0;i<lines.length;i++){
+    const line=lines[i].trim();
+    if(!line){ flush(); continue; }
+    if(/^#{1,3}\s+/.test(line)){ flush(); blocks.push({type:'h',text:line.replace(/^#{1,3}\s+/,'')}); continue; }
+    if(/^[-*•–—+]\s+/.test(line)){ flush(); blocks.push({type:'li',ord:false,text:line.replace(/^[-*•–—+]\s+/,'')}); continue; }
+    if(/^(\d{1,2}|[a-hA-H])[.)]\s+/.test(line)){ flush(); blocks.push({type:'li',ord:true,text:line.replace(/^(\d{1,2}|[a-hA-H])[.)]\s+/,'')}); continue; }
+    if(/^["«›>]|^>/.test(line)){ flush(); blocks.push({type:'quote',text:line.replace(/^[>»«]+\s*/,'')}); continue; }
+    if(looksHeading(line)){ flush(); blocks.push({type:'h',text:line.replace(/[:：]$/,'')}); continue; }
+    buf.push(line);
+    if(/[.!?…»]$/.test(line)&&lines[i+1]!==undefined&&lines[i+1].trim()&&/^[A-ZÀ-Ý0-9"«]/.test(lines[i+1].trim())) flush();
+  }
+  flush();
+  return blocks;
+}
+function sentences(text){
+  const out=[]; const re=/[^.!?…\n]+[.!?…]*/g; let m;
+  while((m=re.exec(text))){ const s=m[0].trim(); if(s.length>25&&s.length<400)out.push(s); }
+  return out;
+}
+function words(text){ return text.toLowerCase().match(/[a-zà-ÿ0-9'’-]{4,}/g)||[]; }
+function freqs(text){
+  const f={};
+  words(text).forEach(w=>{ const s=w.replace(/['’-]/g,''); if(s.length>=4&&!STOP.has(s)) f[s]=(f[s]||0)+1; });
+  return f;
+}
+function analyze(raw){
+  const blocks=parseBlocks(raw);
+  let title=(document.getElementById('in-title').value||'').trim();
+  if(!title){
+    const hb=blocks.find(b=>b.type==='h');
+    title=hb?hb.text:(blocks[0]?blocks[0].text.slice(0,70):'Sans titre');
+    if(!hb&&blocks[0]){ const s=blocks[0].text.split(/[.!?]/)[0]; title=s.length>70?s.slice(0,70):s; }
+  }
+  const f=freqs(raw);
+  const sents=sentences(raw).map(s=>{
+    const w=words(s).filter(x=>!STOP.has(x));
+    let score=0; w.forEach(x=>score+=(f[x.replace(/['’-]/g,'')]||0));
+    return {s,score:score/Math.pow(Math.max(w.length,1),0.6)};
+  }).sort((a,b)=>b.score-a.score);
+  const picked=[]; const used=new Set();
+  for(const {s} of sents){
+    const k=s.slice(0,40);
+    if(used.has(k))continue; used.add(k);
+    picked.push(s.length>240?s.slice(0,240).replace(/\s\S*$/,'')+'…':s);
+    if(picked.length>=3)break;
+  }
+  const kw=Object.entries(f).sort((a,b)=>b[1]-a[1])
+    .filter(([w],i,arr)=>!arr.slice(0,i).some(([v])=>v.slice(0,5)===w.slice(0,5)))
+    .slice(0,6).map(([w])=>w.charAt(0).toUpperCase()+w.slice(1));
+  const wc=(raw.trim().match(/\S+/g)||[]).length;
+  return {title,blocks,summary:picked,keywords:kw,wc,minutes:Math.max(1,Math.round(wc/180))};
+}
+function renderBlocks(blocks){
+  let html=''; let first=true; let i=0;
+  while(i<blocks.length){
+    const b=blocks[i];
+    if(b.type==='li'){
+      const ord=b.ord; const items=[];
+      while(i<blocks.length&&blocks[i].type==='li'&&blocks[i].ord===ord){ items.push(blocks[i].text); i++; }
+      html+=ord?'<ol>':'<ul>';
+      html+=items.map(t=>'<li>'+esc(t)+'</li>').join('');
+      html+=ord?'</ol>':'</ul>';
+      continue;
+    }
+    if(b.type==='h') html+='<h2>'+esc(b.text)+'</h2>';
+    else if(b.type==='quote') html+='<blockquote>'+esc(b.text)+'</blockquote>';
+    else html+='<p class="'+(first?'firstp':'')+'">'+esc(b.text)+'</p>';
+    first=false; i++;
+  }
+  return html;
+}
+
+/* ================= ÉCRANS ================= */
+function showScreen(s){
+  document.getElementById('screen-input').style.display=s==='input'?'block':'none';
+  document.getElementById('screen-lib').style.display=s==='lib'?'block':'none';
+  document.getElementById('reader').style.display=s==='reader'?'block':'none';
+  if(s==='lib')renderLib();
+  window.scrollTo(0,0);
+}
+function transform(){
+  const raw=document.getElementById('in-body').value.trim();
+  if(!raw){ alert('Colle d'+"'"+'abord un texte.'); return; }
+  current=analyze(raw);
+  openReader(current);
+}
+function openReader(a){
+  document.getElementById('doc-title').textContent=a.title;
+  document.getElementById('doc-badges').innerHTML=
+    '<span class="badge">📝 '+a.wc+' mots</span><span class="badge">⏱️ '+a.minutes+' min de lecture</span><span class="badge">📑 '+a.blocks.filter(b=>b.type==='h').length+' sections</span>';
+  document.getElementById('ai-summary').innerHTML=a.summary.length?a.summary.map(s=>'<li>'+esc(s)+'</li>').join(''):'<li>Texte trop court pour extraire des points clés.</li>';
+  document.getElementById('ai-kw').innerHTML=a.keywords.map(k=>'<span>'+esc(k)+'</span>').join('');
+  const c=document.getElementById('doc-content');
+  c.innerHTML=renderBlocks(a.blocks); c.style.setProperty('--fs',fs+'px');
+  showScreen('reader');
+}
+function fontSize(d){ fs=Math.min(30,Math.max(14,fs+d)); document.getElementById('doc-content').style.setProperty('--fs',fs+'px'); }
+function cycleTheme(){
+  themeIdx=(themeIdx+1)%THEMES.length;
+  const r=document.getElementById('reader');
+  r.className=''; r.id='reader'; r.style.display='block';
+  if(THEMES[themeIdx]!=='dark')r.classList.add('rp-'+THEMES[themeIdx]);
+  document.getElementById('theme-btn').textContent=TNAMES[THEMES[themeIdx]];
+}
+function saveDoc(){
+  if(!current)return;
+  const raw=document.getElementById('in-body').value.trim();
+  state.docs.unshift({id:uid(),title:current.title,raw,created:new Date().toISOString(),wc:current.wc});
+  saveState(); alert('💾 Sauvegardé dans ta bibliothèque !');
+}
+function copyText(){
+  if(!current)return;
+  let txt=current.title+'\n\n';
+  current.blocks.forEach(b=>{
+    if(b.type==='h')txt+='\n== '+b.text+' ==\n\n';
+    else if(b.type==='quote')txt+='« '+b.text+' »\n\n';
+    else if(b.type==='li')txt+=' • '+b.text+'\n';
+    else txt+=b.text+'\n\n';
+  });
+  navigator.clipboard.writeText(txt).then(()=>alert('📋 Texte mis en forme copié !'));
+}
+function renderLib(){
+  const el=document.getElementById('lib-list');
+  el.innerHTML=state.docs.length===0?'<div class="muted" style="text-align:center;padding:20px">Bibliothèque vide. Crée ton premier texte ✨</div>'
+    :state.docs.map(d=>`<div class="lib-item" onclick="openDoc(${d.id})">
+      <div><div class="t">${esc(d.title)}</div><div class="meta">${new Date(d.created).toLocaleDateString('fr-FR')} · ${d.wc} mots</div></div>
+      <button class="danger" onclick="event.stopPropagation();delDoc(${d.id})">🗑️</button>
+    </div>`).join('');
+}
+function openDoc(id){
+  const d=state.docs.find(x=>x.id===id); if(!d)return;
+  document.getElementById('in-body').value=d.raw;
+  document.getElementById('in-title').value=d.title;
+  current=analyze(d.raw);
+  openReader(current);
+}
+function delDoc(id){
+  if(confirm('Supprimer ce texte de la bibliothèque ?')){
+    state.docs=state.docs.filter(x=>x.id!==id); saveState(); renderLib();
+  }
+}
+function exportLib(){
+  const blob=new Blob([JSON.stringify(state,null,2)],{type:'application/json'});
+  const a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download='alino-lecteur-bibliotheque.json'; a.click();
+}
+function importLib(ev){
+  const file=ev.target.files[0]; if(!file)return;
+  const r=new FileReader();
+  r.onload=()=>{
+    try{
+      const d=JSON.parse(r.result);
+      if(!Array.isArray(d.docs))throw 0;
+      d.docs.forEach(x=>{x.id=uid();state.docs.push(x);});
+      saveState(); renderLib(); alert('Import réussi : '+d.docs.length+' texte(s).');
+    }catch(e){alert('Fichier invalide.');}
+  };
+  r.readAsText(file); ev.target.value='';
+}
+function demo(){
+  document.getElementById('in-title').value='';
+  document.getElementById('in-body').value=
+"LA RÉUSSITE PAR LES HABITUDES\n\nLa réussite durable ne vient jamais d'un effort isolé. Elle vient de petites actions répétées chaque jour. Les personnes qui réussissent ne sont pas plus talentueuses, elles sont plus constantes.\n\nLes trois piliers:\n- La santé: dormir 7 à 8 heures, bouger chaque jour, manger simplement.\n- L'esprit: lire 20 minutes par jour, écrire ses idées, apprendre une compétence utile.\n- L'argent: épargner un pourcentage fixe de chaque revenu avant de dépenser.\n\nLa discipline est le pont entre les objectifs et les accomplissements. Personne ne monte en flèche. On monte marche par marche, jour après jour.\n\nCe que tu fais tous les jours compte plus que ce que tu fais de temps en temps. Ton avenir se construit maintenant, dans les choix répétés que tu fais quand personne ne te regarde.";
+  transform();
+}
+document.getElementById('in-body').addEventListener('input',e=>{
+  const w=(e.target.value.trim().match(/\S+/g)||[]).length;
+  document.getElementById('in-count').textContent=w?w+' mots':'';
+});
+showScreen('input');
+</script>
+</body>
+</html>
