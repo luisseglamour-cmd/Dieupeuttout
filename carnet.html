@@ -1,0 +1,482 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="theme-color" content="#0f1220">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<title>First Notebook — Carnet + Assistant IA</title>
+<style>
+  :root{
+    --bg:#0f1220; --card:#1a1f33; --card2:#222841; --text:#e8eaf6; --muted:#9aa3c0;
+    --accent:#6c8cff; --green:#3ddc84; --gold:#ffca28; --red:#ff6b6b; --border:#2e3555;
+  }
+  *{box-sizing:border-box; margin:0; padding:0; font-family:'Segoe UI',system-ui,sans-serif;}
+  body{background:var(--bg); color:var(--text); height:100vh; height:100dvh; display:flex; flex-direction:column; overflow:hidden;}
+  header{display:flex; align-items:center; gap:8px; padding:12px 14px; background:var(--card); border-bottom:1px solid var(--border); flex-wrap:wrap;}
+  header h1{font-size:1.05rem; white-space:nowrap;}
+  header a.home{text-decoration:none; color:var(--muted); font-size:1.1rem; padding:4px 8px; border-radius:8px;}
+  header a.home:hover{background:var(--card2); color:var(--text);}
+  .spacer{flex:1;}
+  button{cursor:pointer; border:none; border-radius:8px; font-size:.85rem; padding:8px 12px;}
+  button.primary{background:var(--accent); color:#fff;}
+  button.ghost{background:var(--card2); color:var(--muted); border:1px solid var(--border);}
+  button.ghost:hover{color:var(--text); border-color:var(--accent);}
+  button.ghost.on{background:var(--accent); color:#fff; border-color:var(--accent);}
+  .layout{flex:1; display:flex; min-height:0; position:relative;}
+
+  /* Sidebar notes */
+  .sidebar{width:230px; background:var(--card); border-right:1px solid var(--border); display:flex; flex-direction:column; flex-shrink:0;}
+  .sidebar .tools{padding:10px;}
+  .sidebar input[type=text], .sidebar input[type=search]{
+    background:var(--card2); border:1px solid var(--border); color:var(--text);
+    border-radius:8px; padding:8px 10px; font-size:.82rem; width:100%; min-width:0; outline:none;}
+  .sidebar input:focus{border-color:var(--accent);}
+  #noteList{flex:1; overflow-y:auto; padding:0 8px 10px;}
+  .nitem{padding:9px 10px; border-radius:8px; cursor:pointer; margin-bottom:4px; border:1px solid transparent;}
+  .nitem:hover{background:var(--card2);}
+  .nitem.active{background:rgba(108,140,255,.15); border-color:var(--accent);}
+  .nitem .t{font-size:.88rem; font-weight:600; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;}
+  .nitem .d{font-size:.72rem; color:var(--muted); margin-top:3px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;}
+  .nitem .tg{display:flex; gap:4px; margin-top:5px; flex-wrap:wrap;}
+  .tg span{font-size:.62rem; padding:1px 7px; border-radius:10px; background:rgba(108,140,255,.15); color:var(--accent);}
+
+  /* Editor */
+  .editorcol{flex:1; display:flex; flex-direction:column; min-width:0;}
+  #title{background:transparent; border:none; color:var(--text); font-size:1.15rem; font-weight:700;
+    padding:14px 18px 6px; outline:none; width:100%;}
+  #title::placeholder{color:var(--muted);}
+  #editor{flex:1; width:100%; resize:none; border:none; outline:none; background:transparent;
+    color:var(--text); padding:8px 18px; font-size:.95rem; line-height:1.75; overflow-y:auto;}
+  #stats{display:flex; gap:8px; flex-wrap:wrap; padding:10px 16px 14px;}
+  .chip{background:var(--card2); border:1px solid var(--border); border-radius:20px;
+    padding:3px 10px; font-size:.72rem; color:var(--muted); cursor:pointer;}
+  #saved{color:var(--green); font-size:.72rem; align-self:center;}
+
+  /* Assistant */
+  .assistant{width:400px; background:var(--card); border-left:1px solid var(--border); display:flex; flex-direction:column; flex-shrink:0;}
+  .ashead{display:flex; align-items:center; gap:8px; padding:12px; border-bottom:1px solid var(--border);}
+  .dot{width:9px; height:9px; border-radius:50%; background:var(--red);}
+  .dot.on{background:var(--green); box-shadow:0 0 8px var(--green);}
+  .ashead b{font-size:.9rem;}
+  .ashead small{display:block; color:var(--muted); font-size:.68rem; font-weight:400;}
+  #chat{flex:1; overflow-y:auto; padding:12px; display:flex; flex-direction:column; gap:9px;}
+  .msg{max-width:92%; padding:9px 12px; border-radius:12px; font-size:.83rem; line-height:1.6; white-space:pre-wrap; word-break:break-word;}
+  .msg.user{align-self:flex-end; background:var(--accent); color:#fff; border-bottom-right-radius:3px;}
+  .msg.ai{align-self:flex-start; background:var(--card2); border:1px solid var(--border); border-bottom-left-radius:3px;}
+  .msg .acts{margin-top:8px; display:flex; gap:6px; flex-wrap:wrap;}
+  .msg .acts button{font-size:.68rem; padding:4px 9px; border-radius:6px; background:rgba(108,140,255,.15); color:var(--accent); border:1px solid transparent;}
+  .msg .acts button:hover{background:rgba(108,140,255,.3);}
+  #prompts{display:flex; gap:6px; flex-wrap:wrap; padding:10px; border-top:1px solid var(--border);}
+  #prompts button{font-size:.7rem; padding:5px 9px; border-radius:16px; background:var(--card2);
+    color:var(--muted); border:1px solid var(--border);}
+  #prompts button:hover{color:#fff; background:var(--accent); border-color:var(--accent);}
+  .inrow{display:flex; gap:8px; padding:10px; border-top:1px solid var(--border);}
+  #asInput{flex:1; resize:none; background:var(--card2); border:1px solid var(--border); color:var(--text);
+    border-radius:10px; padding:9px 11px; font-size:.83rem; outline:none; max-height:110px; line-height:1.5;}
+  #asInput:focus{border-color:var(--accent);}
+  #send{width:42px; border-radius:10px; background:var(--accent); color:#fff; font-size:1rem;}
+  #send:disabled{opacity:.45; cursor:not-allowed;}
+
+  /* Plan */
+  .plan{width:330px; background:var(--card); border-left:1px solid var(--border); display:flex; flex-direction:column; flex-shrink:0;}
+  .planhead{padding:12px 14px; border-bottom:1px solid var(--border);}
+  .planhead b{font-size:.9rem;}
+  .pbar{height:8px; background:var(--card2); border-radius:10px; overflow:hidden; margin-top:9px;}
+  .pfill{height:100%; width:0%; background:linear-gradient(90deg,var(--accent),var(--green)); transition:width .3s;}
+  #planList{flex:1; overflow-y:auto; padding:10px;}
+  .pitem{display:flex; gap:8px; align-items:flex-start; padding:8px 10px; border-radius:8px; margin-bottom:5px;
+    background:var(--card2); font-size:.83rem; line-height:1.5;}
+  .pitem.done{opacity:.55; text-decoration:line-through;}
+  .pitem input{margin-top:3px; accent-color:var(--accent);}
+  .pitem .del{margin-left:auto; color:var(--muted);}
+  .pitem .del:hover{color:var(--red);}
+  .inplan{display:flex; gap:8px; padding:10px; border-top:1px solid var(--border);}
+  #planInput{flex:1; background:var(--card2); border:1px solid var(--border); color:var(--text);
+    border-radius:8px; padding:8px 10px; font-size:.82rem; outline:none;}
+
+  /* Modal config */
+  #mback{position:fixed; inset:0; background:rgba(0,0,0,.65); display:none; align-items:center; justify-content:center; z-index:60; padding:16px;}
+  #mback.show{display:flex;}
+  #modal{width:min(460px,100%); background:var(--card); border:1px solid var(--border); border-radius:14px; padding:20px; max-height:90vh; overflow-y:auto;}
+  #modal h2{font-size:1rem; margin-bottom:6px;}
+  #modal p{font-size:.78rem; color:var(--muted); margin-bottom:12px; line-height:1.6;}
+  #modal label{display:block; font-size:.76rem; color:var(--muted); margin:10px 0 4px;}
+  #modal input, #modal select{width:100%; background:var(--card2); border:1px solid var(--border); color:var(--text);
+    border-radius:8px; padding:9px 11px; font-size:.84rem; outline:none;}
+  #modal input:focus, #modal select:focus{border-color:var(--accent);}
+  #modal .row{display:flex; gap:10px; margin-top:16px;}
+  #modal .row button{flex:1; padding:10px;}
+
+  /* Mobile */
+  @media(max-width:980px){
+    .sidebar{position:absolute; left:0; top:0; bottom:0; z-index:20; width:min(280px,85vw); transform:translateX(-100%); transition:transform .25s;}
+    .sidebar.open{transform:none; box-shadow:0 0 40px rgba(0,0,0,.5);}
+    .assistant{position:absolute; right:0; top:0; bottom:0; z-index:20; width:100vw;}
+    .plan{position:absolute; right:0; top:0; bottom:0; z-index:20; width:100vw;}
+    .mobhide{display:none !important;}
+  }
+  ::-webkit-scrollbar{width:7px;}
+  ::-webkit-scrollbar-thumb{background:var(--border); border-radius:8px;}
+</style>
+</head>
+<body>
+<header>
+  <a class="home" href="accueil.html" title="Accueil">←</a>
+  <h1>📓 First Notebook</h1>
+  <div class="spacer"></div>
+  <button class="ghost" onclick="toggleSidebar()">📚 Mes notes</button>
+  <button class="ghost" id="planBtn" onclick="togglePanel('plan')">🗺️ Plan</button>
+  <button class="ghost on" id="asBtn" onclick="togglePanel('as')">✨ Assistant</button>
+</header>
+
+<div class="layout">
+  <aside class="sidebar" id="sidebar">
+    <div class="tools">
+      <button class="primary" style="width:100%" onclick="newNote()">＋ Nouvelle note</button>
+      <input type="search" id="search" placeholder="🔍 Chercher dans mes notes…" style="margin-top:8px" oninput="renderList()">
+    </div>
+    <div id="noteList"></div>
+    <div class="tools" style="border-top:1px solid var(--border); display:flex; gap:8px;">
+      <button class="ghost" style="flex:1" onclick="openCfg()">⚙️ Assistant</button>
+      <button class="ghost" style="flex:1" onclick="exportData()">⬇️</button>
+      <button class="ghost" style="flex:1" onclick="importData()">⬆️</button>
+      <input type="file" id="importFile" accept=".json" style="display:none" onchange="doImport(event)">
+    </div>
+  </aside>
+
+  <div class="editorcol">
+    <input id="title" placeholder="Titre de la note…" oninput="editTitle()">
+    <textarea id="editor" placeholder="Écris tes idées ici…&#10;&#10;L'assistant peut les rendre cohérentes, créer un plan, résumer, approfondir le sujet et bien plus — appuie sur un prompt ou pose ta question."></textarea>
+    <div id="stats">
+      <span class="chip" id="wCount">0 mot</span>
+      <span class="chip" id="cCount">0 caractère</span>
+      <span class="chip" id="rTime">~0 min de lecture</span>
+      <span class="chip" id="tagChip" onclick="editTags()">🏷️ tag</span>
+      <span id="saved"></span>
+    </div>
+  </div>
+
+  <aside class="assistant" id="asPanel">
+    <div class="ashead">
+      <div class="dot" id="apiDot"></div>
+      <div style="flex:1"><b>Assistant IA</b><small id="apiState">Non configuré — bouton ⚙️</small></div>
+      <button class="ghost" onclick="clearChat()">🗑️</button>
+    </div>
+    <div id="chat"></div>
+    <div id="prompts"></div>
+    <div class="inrow">
+      <textarea id="asInput" rows="1" placeholder="Demande quelque chose à l'assistant…"></textarea>
+      <button id="send" onclick="ask()">➤</button>
+    </div>
+  </aside>
+
+  <aside class="plan" id="planPanel" style="display:none">
+    <div class="planhead">
+      <b>🗺️ Plan de la note</b>
+      <div class="pbar"><div class="pfill" id="pfill"></div></div>
+      <small id="ptxt" style="color:var(--muted)">0 / 0 étape · 0 %</small>
+    </div>
+    <div id="planList"></div>
+    <div class="inplan">
+      <input id="planInput" placeholder="Ajouter une étape…" onkeydown="if(event.key==='Enter')addPlan()">
+      <button class="primary" onclick="addPlan()">＋</button>
+    </div>
+  </aside>
+</div>
+
+<div id="mback">
+  <div id="modal">
+    <h2>⚙️ Configurer l'assistant IA</h2>
+    <p>Ta clé reste <b>uniquement sur ton appareil</b> (stockage local). Exemple de clé gratuite : <b>console.mistral.ai</b>. Pour la recherche web réelle, ajoute aussi une clé Tavily (gratuite sur tavily.com) — sinon l'assistant utilise ses connaissances.</p>
+    <label>Fournisseur IA</label>
+    <select id="cfgProvider">
+      <option value="mistral">Mistral AI</option>
+      <option value="openai">OpenAI</option>
+      <option value="custom">Autre (URL personnalisée)</option>
+    </select>
+    <label>Clé API</label>
+    <input id="cfgKey" type="password" placeholder="sk-…">
+    <label>Modèle</label>
+    <input id="cfgModel" placeholder="mistral-small-latest">
+    <label>URL personnalisée (si « Autre »)</label>
+    <input id="cfgUrl" placeholder="https://…/v1/chat/completions">
+    <label>Clé Tavily — recherche web (optionnel)</label>
+    <input id="cfgTavily" type="password" placeholder="tvly-…">
+    <div class="row">
+      <button class="ghost" onclick="closeCfg()">Annuler</button>
+      <button class="primary" onclick="saveCfg()">Enregistrer</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const KEY='alino-carnet-v1';
+const $=s=>document.querySelector(s);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function load(){ try{ return JSON.parse(localStorage.getItem(KEY))||def(); }catch(e){ return def(); } }
+function def(){ return {notes:[],cfg:{provider:'mistral',key:'',model:'mistral-small-latest',url:'',tavily:''}}; }
+let state=load();
+let cur=state.notes[0]?state.notes[0].id:null;
+function save(){ localStorage.setItem(KEY,JSON.stringify(state)); }
+
+/* ---------- Notes ---------- */
+function newNote(){
+  const n={id:Date.now()+''+Math.random().toString(36).slice(2,6),title:'',text:'',tags:[],plan:[],chat:[],created:Date.now(),updated:Date.now()};
+  state.notes.unshift(n); cur=n.id; save(); renderAll(); $('#title').focus(); closeSidebar();
+}
+function getCur(){ return state.notes.find(n=>n.id===cur); }
+function delNote(id){
+  if(!confirm('Supprimer cette note ?'))return;
+  state.notes=state.notes.filter(n=>n.id!==id);
+  if(cur===id)cur=state.notes[0]?state.notes[0].id:null;
+  save(); renderAll();
+}
+function editTitle(){ const n=getCur(); if(!n)return; n.title=$('#title').value; n.updated=Date.now(); save(); renderList(); }
+function editTags(){
+  const n=getCur(); if(!n)return;
+  const v=prompt('Tags séparés par des virgules :',n.tags.join(', '));
+  if(v!==null){ n.tags=v.split(',').map(t=>t.trim()).filter(Boolean); save(); renderEditor(); renderList(); }
+}
+function exportData(){
+  const blob=new Blob([JSON.stringify(state,null,2)],{type:'application/json'});
+  const a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download='first-notebook-sauvegarde.json'; a.click();
+}
+function importData(){ $('#importFile').click(); }
+function doImport(e){
+  const f=e.target.files[0]; if(!f)return;
+  const r=new FileReader();
+  r.onload=()=>{ try{ const d=JSON.parse(r.result); if(d.notes){ state=d; save(); cur=state.notes[0]?state.notes[0].id:null; renderAll(); } }catch(err){ alert('Fichier invalide'); } };
+  r.readAsText(f);
+}
+
+function renderList(){
+  const q=($('#search').value||'').toLowerCase();
+  const el=$('#noteList'); el.innerHTML='';
+  state.notes.filter(n=>!q||(n.title+' '+n.text+' '+n.tags.join(' ')).toLowerCase().includes(q)).forEach(n=>{
+    const d=document.createElement('div'); d.className='nitem'+(n.id===cur?' active':'');
+    const dt=new Date(n.updated).toLocaleDateString('fr-FR',{day:'numeric',month:'short'});
+    d.innerHTML='<div class="t">'+esc(n.title||'Sans titre')+'</div><div class="d">'+esc(n.text.slice(0,55)||'Note vide')+' · '+dt+'</div>'+
+      (n.tags.length?'<div class="tg">'+n.tags.map(t=>'<span>'+esc(t)+'</span>').join('')+'</div>':'');
+    d.onclick=()=>{ cur=n.id; renderAll(); closeSidebar(); };
+    d.oncontextmenu=e=>{ e.preventDefault(); delNote(n.id); };
+    el.appendChild(d);
+  });
+}
+function renderEditor(){
+  const n=getCur();
+  $('#title').value=n?n.title:'';
+  $('#editor').value=n?n.text:'';
+  updateStats();
+  $('#tagChip').textContent='🏷️ '+(n&&n.tags.length?n.tags.join(', '):'tag');
+}
+function updateStats(){
+  const t=$('#editor').value;
+  const w=t.trim()?t.trim().split(/\s+/).length:0;
+  $('#wCount').textContent=w+' mot'+(w>1?'s':'');
+  $('#cCount').textContent=t.length+' caractère'+(t.length>1?'s':'');
+  $('#rTime').textContent='~'+Math.max(t?1:0,Math.round(w/200))+' min de lecture';
+}
+
+/* ---------- Plan ---------- */
+function renderPlan(){
+  const n=getCur(); const el=$('#planList'); el.innerHTML='';
+  if(!n)return;
+  n.plan.forEach((p,i)=>{
+    const d=document.createElement('div'); d.className='pitem'+(p.done?' done':'');
+    d.innerHTML='<input type="checkbox"'+(p.done?' checked':'')+'><span>'+esc(p.text)+'</span><button class="del">✕</button>';
+    d.querySelector('input').onchange=()=>{ p.done=!p.done; save(); renderPlan(); };
+    d.querySelector('.del').onclick=()=>{ n.plan.splice(i,1); save(); renderPlan(); };
+    el.appendChild(d);
+  });
+  const done=n.plan.filter(p=>p.done).length, total=n.plan.length;
+  $('#pfill').style.width=total?(done/total*100)+'%':'0%';
+  $('#ptxt').textContent=done+' / '+total+' étape'+(total>1?'s':'')+' · '+(total?Math.round(done/total*100):0)+' %';
+}
+function addPlan(){
+  const n=getCur(); const v=$('#planInput').value.trim();
+  if(n&&v){ n.plan.push({text:v,done:false}); $('#planInput').value=''; save(); renderPlan(); }
+}
+function toPlan(md){
+  const n=getCur(); if(!n)return;
+  md.split('\n').map(l=>l.replace(/^[-*•]\s*\[?[\sx]?\]?\s*/,'').replace(/^#+\s*/,'').trim())
+    .filter(l=>l.length>2&&l.length<200).slice(0,30)
+    .forEach(l=>n.plan.push({text:l,done:false}));
+  save(); renderPlan(); togglePanel('plan',true);
+}
+
+/* ---------- Assistant ---------- */
+const PROMPTS=[
+  {icon:'🧩',label:'Rendre cohérent',prompt:'Réécris le texte suivant pour qu\'il soit parfaitement cohérent, fluide et logique, avec des transitions naturelles entre les idées. Garde le fond, la langue et le style personnel. Réponds uniquement avec le texte réécrit.\n\nTexte :\n'},
+  {icon:'✨',label:'Améliorer',prompt:'Améliore le texte suivant : clarté, vocabulaire, rythme, orthographe et grammaire. Réponds uniquement avec le texte amélioré.\n\nTexte :\n'},
+  {icon:'🗺️',label:'Créer un plan',prompt:'À partir du texte suivant, crée un plan structuré et progressif (titre, grandes parties, sous-parties) pour développer cette note. Réponds en markdown.\n\nTexte :\n'},
+  {icon:'📄',label:'Résumer',prompt:'Résume le texte suivant en quelques points clés clairs et utiles pour la suite de la réflexion.\n\nTexte :\n'},
+  {icon:'🔍',label:'Rechercher le sujet',prompt:'RECHERCHE_WEB'},
+  {icon:'➡️',label:'Continuer',prompt:'Continue le texte suivant de façon naturelle et cohérente, en respectant le style et le fil des idées. Ajoute 2 à 4 paragraphes. Réponds uniquement avec la suite du texte.\n\nTexte :\n'},
+  {icon:'🎯',label:'Approfondir',prompt:'Analyse le texte suivant et propose : 1) les angles manquants à explorer, 2) des questions à se poser, 3) des idées concrètes pour développer chaque partie.\n\nTexte :\n'},
+  {icon:'✅',label:'Corriger',prompt:'Corrige uniquement l\'orthographe, la grammaire et la ponctuation du texte suivant, sans changer le style. Liste ensuite très brièvement les principales corrections.\n\nTexte :\n'},
+  {icon:'💡',label:'Idées',prompt:'Propose 10 idées originales et concrètes en lien avec le texte suivant, classées par thème.\n\nTexte :\n'},
+  {icon:'🌍',label:'Traduire EN',prompt:'Traduis le texte suivant en anglais, en gardant le ton. Réponds uniquement avec la traduction.\n\nTexte :\n'},
+  {icon:'🗣️',label:'Simplifier',prompt:'Réécris le texte suivant avec des mots simples, comme si tu l\'expliquais à un ami. Réponds uniquement avec le texte simplifié.\n\nTexte :\n'},
+  {icon:'⏱️',label:'Étapes d\'action',prompt:'À partir du texte suivant, propose une liste d\'étapes d\'action concrètes et ordonnées pour mener le projet à terme.\n\nTexte :\n'}
+];
+function renderPrompts(){
+  const el=$('#prompts'); el.innerHTML='';
+  PROMPTS.forEach(p=>{
+    const b=document.createElement('button'); b.textContent=p.icon+' '+p.label;
+    b.onclick=()=>{
+      const n=getCur(); const t=n?n.text.trim():'';
+      if(p.prompt==='RECHERCHE_WEB'){
+        ask('Fais une recherche approfondie sur le sujet de ma note'+(t?'':'')+' : « '+(t?t.slice(0,300):($('#asInput').value.trim()||'le sujet de ma note'))+' »',true);
+        return;
+      }
+      $('#asInput').value=p.prompt+(t||"(écris d'abord ton texte dans la note)");
+      $('#asInput').focus(); grow();
+    };
+    el.appendChild(b);
+  });
+}
+function pushMsg(role,content){
+  const n=getCur(); if(n){ n.chat.push({role:role,content:content}); save(); }
+  addMsgEl(role,content);
+}
+function addMsgEl(role,content){
+  const d=document.createElement('div'); d.className='msg '+role; d.textContent=content;
+  if(role==='ai')addActions(d,content);
+  $('#chat').appendChild(d); $('#chat').scrollTop=1e9; return d;
+}
+function addActions(d,content){
+  const a=document.createElement('div'); a.className='acts';
+  [['➕ Ajouter à la note',()=>{ const n=getCur(); if(!n)return; n.text+='\n\n'+content; save(); renderEditor(); }],
+   ['📋 Copier',()=>{ navigator.clipboard.writeText(content).then(()=>{flash(a.firstChild,'Copié ✓')}); }],
+   ['🗺️ En plan',()=>toPlan(content)]
+  ].forEach(x=>{ const b=document.createElement('button'); b.textContent=x[0]; b.onclick=x[1]; a.appendChild(b); });
+  d.appendChild(a);
+}
+function flash(btn,t){ const o=btn.textContent; btn.textContent=t; setTimeout(()=>btn.textContent=o,1200); }
+function renderChat(){
+  const el=$('#chat'); el.innerHTML='';
+  const n=getCur(); if(!n||!n.chat.length)return;
+  n.chat.forEach(m=>addMsgEl(m.role,m.content));
+  el.scrollTop=1e9;
+}
+function clearChat(){ const n=getCur(); if(n){ n.chat=[]; save(); renderChat(); } }
+
+function apiCfg(){
+  const c=state.cfg;
+  const url=c.provider==='mistral'?'https://api.mistral.ai/v1/chat/completions':
+            c.provider==='openai'?'https://api.openai.com/v1/chat/completions':(c.url||'');
+  return {url:url,key:c.key,model:c.model||'mistral-small-latest',tavily:c.tavily};
+}
+function renderApiState(){
+  const c=apiCfg(); const on=!!c.key&&!!c.url;
+  $('#apiDot').classList.toggle('on',on);
+  $('#apiState').textContent=on?('Connecté · '+c.model):'Non configuré — bouton ⚙️';
+}
+async function webSearch(q){
+  const c=apiCfg(); if(!c.tavily)return null;
+  try{
+    const r=await fetch('https://api.tavily.com/search',{method:'POST',headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({api_key:c.tavily,query:q,max_results:5,search_depth:'basic'})});
+    const j=await r.json();
+    return (j.results||[]).map(x=>'• '+x.title+'\n'+(x.content||'').slice(0,400)+'\nSource : '+x.url).join('\n\n');
+  }catch(e){ return null; }
+}
+async function ask(custom,noEcho){
+  const input=custom||$('#asInput').value.trim();
+  if(!input)return;
+  const c=apiCfg();
+  if(!c.key||!c.url){ openCfg(); return; }
+  if(!getCur())newNote();
+  pushMsg('user',input);
+  if(!custom){ $('#asInput').value=''; grow(); }
+  $('#send').disabled=true;
+  const th=addMsgEl('ai','⏳ Je réfléchis…');
+  if(getCur()){ getCur().chat.pop(); }
+
+  let userContent=input;
+  const m=input.match(/^Fais une recherche approfondie sur le sujet[^«]*« (.*) »$/s);
+  if(m){
+    const res=await webSearch(m[1]);
+    if(res)userContent='Voici des résultats de recherche web récents :\n\n'+res+'\n\nEn te basant sur ces sources (et tes connaissances), rédige une synthèse claire et structurée du sujet : « '+m[1]+' ». Cite les sources à la fin.';
+    else userContent='Fais une recherche approfondie avec tes connaissances sur le sujet : « '+m[1]+' ». Structure : points clés, contexte, enjeux, ce qu\'il reste à approfondir. Termine par des pistes de sources fiables à consulter.';
+  }
+  const noteCtx=$('#editor').value.trim();
+  const n=getCur();
+  const messages=[{role:'system',content:'Tu es l\'assistant de First Notebook, une application de prise de notes personnelle. Tu aides l\'utilisateur à écrire, structurer, rendre cohérent et faire progresser ses notes. Réponds toujours dans la langue de l\'utilisateur (français par défaut). Sois concret et utile.'}];
+  if(noteCtx)messages.push({role:'system',content:'Contenu actuel de la note de l\'utilisateur (contexte) :\n'+noteCtx.slice(0,6000)});
+  (n.chat||[]).slice(-10).forEach(cm=>messages.push({role:cm.role==='ai'?'assistant':'user',content:cm.content}));
+  messages.push({role:'user',content:userContent});
+
+  try{
+    const r=await fetch(c.url,{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+c.key},
+      body:JSON.stringify({model:c.model,messages:messages,max_tokens:2000,temperature:0.6})});
+    if(!r.ok)throw new Error('HTTP '+r.status+' — '+(await r.text()).slice(0,150));
+    const j=await r.json();
+    const reply=(j.choices&&j.choices[0]&&j.choices[0].message&&j.choices[0].message.content||'').trim()||'(réponse vide)';
+    $('#chat').removeChild(th);
+    addMsgEl('ai',reply);
+    pushMsgStore(reply);
+  }catch(e){
+    th.textContent='❌ Erreur : '+e.message+'\n\nVérifie ta clé API et ta connexion (bouton ⚙️).';
+  }
+  $('#send').disabled=false; $('#chat').scrollTop=1e9;
+}
+function pushMsgStore(content){
+  const n=getCur(); if(!n)return;
+  if(n.chat.length&&n.chat[n.chat.length-1].role==='ai'&&n.chat[n.chat.length-1].content===content)return;
+  n.chat.push({role:'ai',content:content}); save();
+}
+
+/* ---------- UI toggle ---------- */
+function togglePanel(which,forceShow){
+  const as=$('#asPanel'), pl=$('#planPanel');
+  if(which==='as'){
+    const show=forceShow||as.style.display==='none';
+    as.style.display=show?'flex':'none';
+    $('#asBtn').classList.toggle('on',show);
+  }else{
+    const show=forceShow||pl.style.display==='none';
+    pl.style.display=show?'flex':'none';
+    $('#planBtn').classList.toggle('on',show);
+  }
+}
+function toggleSidebar(){ $('#sidebar').classList.toggle('open'); }
+function closeSidebar(){ $('#sidebar').classList.remove('open'); }
+
+/* ---------- Config ---------- */
+function openCfg(){
+  const c=state.cfg;
+  $('#cfgProvider').value=c.provider; $('#cfgKey').value=c.key;
+  $('#cfgModel').value=c.model; $('#cfgUrl').value=c.url; $('#cfgTavily').value=c.tavily;
+  $('#mback').classList.add('show');
+}
+function closeCfg(){ $('#mback').classList.remove('show'); }
+$('#mback').addEventListener('click',e=>{ if(e.target.id==='mback')closeCfg(); });
+function saveCfg(){
+  state.cfg={provider:$('#cfgProvider').value,key:$('#cfgKey').value.trim(),
+    model:$('#cfgModel').value.trim()||'mistral-small-latest',url:$('#cfgUrl').value.trim(),tavily:$('#cfgTavily').value.trim()};
+  save(); renderApiState(); closeCfg();
+}
+
+/* ---------- Events ---------- */
+$('#editor').addEventListener('input',()=>{
+  const n=getCur(); if(!n)return;
+  n.text=$('#editor').value; n.updated=Date.now(); save(); updateStats();
+  $('#saved').textContent='✓ enregistré';
+  clearTimeout(window._st); window._st=setTimeout(()=>$('#saved').textContent='',1200);
+  renderList();
+});
+$('#asInput').addEventListener('keydown',e=>{ if(e.key==='Enter'&&!e.shiftKey){ e.preventDefault(); ask(); } });
+function grow(){ const t=$('#asInput'); t.style.height='auto'; t.style.height=Math.min(110,t.scrollHeight)+'px'; }
+$('#asInput').addEventListener('input',grow);
+
+/* ---------- Init ---------- */
+function renderAll(){ renderList(); renderEditor(); renderChat(); renderPlan(); renderPrompts(); renderApiState(); }
+if(!state.notes.length)newNote(); else renderAll();
+</script>
+</body>
+</html>

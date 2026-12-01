@@ -1,10 +1,11 @@
-const CACHE = 'alino-v1';
+const CACHE = 'alino-v2';
 const ASSETS = [
   './accueil.html',
   './index.html',
   './notes.html',
   './lecteur.html',
   './coach.html',
+  './carnet.html',
   './manifest.json',
   './icon.svg',
   './icon-maskable.svg',
